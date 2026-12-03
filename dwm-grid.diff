@@ -1,0 +1,89 @@
+--- a/dwm.c
++++ b/dwm.c
+@@ -208,6 +208,7 @@
+ static void tag(const Arg *arg);
+ static void tagmon(const Arg *arg);
+ static void tile(Monitor *m);
++static void grid(Monitor *m);
+ static void togglebar(const Arg *arg);
+ static void togglefloating(const Arg *arg);
+ static void toggletag(const Arg *arg);
+@@ -1694,6 +1695,37 @@
+ }
+ 
+ void
++grid(Monitor *m)
++{
++	int n, cols, rows, r, j, k, x, y, w, h, W, H;
++	Client *c;
++
++	for (n = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), n++);
++	if (n == 0)
++		return;
+[lam@pc patches]$ cat dwm-grid.diff 
+--- a/dwm.c
++++ b/dwm.c
+@@ -208,6 +208,7 @@
+ static void tag(const Arg *arg);
+ static void tagmon(const Arg *arg);
+ static void tile(Monitor *m);
++static void grid(Monitor *m);
+ static void togglebar(const Arg *arg);
+ static void togglefloating(const Arg *arg);
+ static void toggletag(const Arg *arg);
+@@ -1694,6 +1695,37 @@
+ }
+ 
+ void
++grid(Monitor *m)
++{
++	int n, cols, rows, r, j, k, x, y, w, h, W, H;
++	Client *c;
++
++	for (n = 0, c = nexttiled(m->clients); c; c = nexttiled(c->next), n++);
++	if (n == 0)
++		return;
++
++	/* smallest square-ish grid that fits n windows */
++	for (cols = 1; cols * cols < n; cols++);
++	rows = (n + cols - 1) / cols;
++
++	W = m->ww - gappx;
++	H = m->wh - gappx;
++	c = nexttiled(m->clients);
++	for (r = y = 0; r < rows && c; r++) {
++		/* the last row may hold fewer windows; they stretch to fill it */
++		k = (r == rows - 1) ? n - cols * (rows - 1) : cols;
++		h = (H - y) / (rows - r);
++		for (j = x = 0; j < k && c; j++, c = nexttiled(c->next)) {
++			w = (W - x) / (k - j);
++			resize(c, m->wx + gappx + x, m->wy + gappx + y,
++			       w - gappx - 2*c->bw, h - gappx - 2*c->bw, 0);
++			x += w;
++		}
++		y += h;
++	}
++}
++
++void
+ tile(Monitor *m)
+ {
+ 	unsigned int i, n, h, mw, my, ty, H;
+--- a/config.h
++++ b/config.h
+@@ -45,6 +45,7 @@
+ 	{ "[]=",      tile },    /* first entry is default */
+ 	{ "><>",      NULL },    /* no layout function means floating behavior */
+ 	{ "[M]",      monocle },
++	{ "###",      grid },
+ };
+ 
+ /* key definitions */
+@@ -85,6 +86,7 @@
+ 	{ MODKEY,                       XK_t,      setlayout,      {.v = &layouts[0]} },
+ 	{ MODKEY,                       XK_f,      setlayout,      {.v = &layouts[1]} },
+ 	{ MODKEY,                       XK_m,      setlayout,      {.v = &layouts[2]} },
++	{ MODKEY,                       XK_g,      setlayout,      {.v = &layouts[3]} },
+ 	{ MODKEY,                       XK_space,  setlayout,      {0} },
+ 	{ MODKEY|ShiftMask,             XK_space,  togglefloating, {0} },
+ 	{ MODKEY,                       XK_0,      view,           {.ui = ~0 } },
